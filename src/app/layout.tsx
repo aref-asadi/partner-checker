@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
+import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { BottomNav } from "@/components/layout/BottomNav";
 
@@ -45,6 +46,7 @@ export default function RootLayout({
           <main className="flex-1 pb-24">{children}</main>
           <BottomNav />
         </div>
+        <Analytics />
       </body>
     </html>
   );

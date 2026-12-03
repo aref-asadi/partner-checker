@@ -15,10 +15,21 @@ import {
   Check,
   Compass,
   RotateCcw,
+  ArrowLeft,
+  Clock,
 } from "lucide-react";
 import type { MatchAnalysisResult } from "@/lib/matchAnalyzer";
 import { downloadMatchStoryCard } from "@/lib/storyCardGenerator";
 import type { QuizSubmission } from "@/types/database";
+
+interface RecommendedPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  emoji: string;
+  readMinutes: number;
+  budget: string;
+}
 
 const TAG_LABELS: Record<string, string> = {
   cozy_cafe: "کافه‌های دنج و آروم",
@@ -53,13 +64,15 @@ export function MatchCheckerClient() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<MatchAnalysisResult | null>(null);
+  const [recommendedPosts, setRecommendedPosts] = useState<RecommendedPost[]>(
+    []
+  );
   const [downloadingStory, setDownloadingStory] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [recentCodes, setRecentCodes] = useState<
     { code: string; name: string }[]
   >([]);
 
-  // Load any locally saved codes so user can tap instead of typing
   useEffect(() => {
     try {
       const found: { code: string; name: string }[] = [];
@@ -112,6 +125,15 @@ export function MatchCheckerClient() {
         return;
       }
       setReport(data.report);
+
+      // Fetch smart blog date ideas matching their combined tags
+      const tagsQuery = (data.report.recommendedBlogTags ?? []).join(",");
+      if (tagsQuery) {
+        fetch(`/api/blog?tags=${encodeURIComponent(tagsQuery)}`)
+          .then((r) => r.json())
+          .then((bData) => setRecommendedPosts(bData.posts ?? []))
+          .catch(() => undefined);
+      }
     } catch {
       setError("ارتباط با سرور برقرار نشد. دوباره تلاش کن.");
     } finally {
@@ -119,7 +141,6 @@ export function MatchCheckerClient() {
     }
   }, []);
 
-  // Auto-run if both codes are in the URL (e.g. shared match link)
   useEffect(() => {
     if (initialA && initialB) {
       runMatch(initialA, initialB);
@@ -419,7 +440,6 @@ export function MatchCheckerClient() {
                     </span>
                   </div>
 
-                  {/* Dual Marker Spectrum (RTL: 0% on right, 100% on left) */}
                   <div className="relative h-3 rounded-full bg-slate-100 my-2">
                     <div
                       className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-brand-500 border-2 border-white shadow-sm z-10"
@@ -483,7 +503,7 @@ export function MatchCheckerClient() {
             </ul>
           </section>
 
-          {/* 3 Icebreakers for the next date */}
+          {/* 3 Icebreakers */}
           <section className="rounded-3xl bg-white p-5 border border-slate-100 shadow-sm space-y-3">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <MessageCircleQuestion className="w-4 h-4 text-brand-500" />
@@ -504,25 +524,52 @@ export function MatchCheckerClient() {
             </div>
           </section>
 
-          {/* Recommended Date Vibes (Connected to Blog in Step 5) */}
-          <section className="rounded-3xl bg-sky-50/80 p-5 border border-sky-100 space-y-3">
+          {/* Smart Blog Recommendations connected to Match Result */}
+          <section className="rounded-3xl bg-sky-50/80 p-5 border border-sky-100 space-y-3.5">
             <div className="flex items-center gap-2 text-sky-950">
               <Compass className="w-4 h-4 text-sky-600" />
               <h3 className="text-sm font-extrabold">
-                پیشنهاد وایب دیت مخصوص شما دو تا
+                پیشنهاد دیت هوشمند مخصوص شما دو تا
               </h3>
             </div>
-            <div className="flex flex-wrap gap-2">
+
+            <div className="flex flex-wrap gap-1.5">
               {report.recommendedBlogTags.map((tag) => (
                 <Link
                   key={tag}
                   href={`/blog?tag=${tag}`}
-                  className="px-3 py-1.5 rounded-xl bg-white border border-sky-200/80 text-sky-800 text-xs font-semibold hover:bg-sky-100 transition"
+                  className="px-2.5 py-1 rounded-xl bg-white/90 border border-sky-200/80 text-sky-800 text-[11px] font-bold hover:bg-sky-100 transition"
                 >
                   # {TAG_LABELS[tag] ?? tag}
                 </Link>
               ))}
             </div>
+
+            {recommendedPosts.length > 0 && (
+              <div className="space-y-2.5 pt-1">
+                {recommendedPosts.slice(0, 2).map((post) => (
+                  <Link
+                    key={post.slug}
+                    href={`/blog/${post.slug}`}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-sky-100 shadow-sm active:scale-[0.99] transition"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-xl shrink-0">{post.emoji}</span>
+                      <div>
+                        <p className="text-xs font-extrabold text-slate-900 leading-snug">
+                          {post.title}
+                        </p>
+                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 mt-1">
+                          <Clock className="w-3 h-3" />
+                          {post.readMinutes} دقیقه مطالعه • {post.budget}
+                        </span>
+                      </div>
+                    </div>
+                    <ArrowLeft className="w-4 h-4 text-sky-600 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Reset button */}
@@ -531,6 +578,7 @@ export function MatchCheckerClient() {
               type="button"
               onClick={() => {
                 setReport(null);
+                setRecommendedPosts([]);
                 setError(null);
               }}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800"
