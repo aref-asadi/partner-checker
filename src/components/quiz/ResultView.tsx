@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Copy,
   Check,
@@ -10,8 +11,12 @@ import {
   AlertCircle,
   Share2,
   RotateCcw,
+  QrCode,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { DIMENSION_META } from "@/data/defaultQuizzes";
+import { downloadVibeStoryCard } from "@/lib/storyCardGenerator";
 import type { QuizSubmission, VibeDimension } from "@/types/database";
 
 interface ResultViewProps {
@@ -25,9 +30,12 @@ export function ResultView({ code, initialSubmission }: ResultViewProps) {
   );
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const [downloadingStory, setDownloadingStory] = useState(false);
+  const [origin, setOrigin] = useState("");
 
-  // Fallback to localStorage if opened before Supabase env vars are configured
   useEffect(() => {
+    setOrigin(window.location.origin);
     if (!submission) {
       try {
         const raw = localStorage.getItem(
@@ -65,6 +73,7 @@ export function ResultView({ code, initialSubmission }: ResultViewProps) {
   }
 
   const { vibe_summary: summary, dimension_scores: scores } = submission;
+  const qrMatchUrl = `${origin}/match?codeA=${submission.match_code}`;
 
   const copyCode = async () => {
     await navigator.clipboard.writeText(submission.match_code);
@@ -91,6 +100,15 @@ export function ResultView({ code, initialSubmission }: ResultViewProps) {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const handleStoryDownload = async () => {
+    setDownloadingStory(true);
+    try {
+      await downloadVibeStoryCard(submission);
+    } finally {
+      setDownloadingStory(false);
+    }
+  };
+
   const dimensions = Object.keys(DIMENSION_META) as VibeDimension[];
 
   return (
@@ -109,8 +127,8 @@ export function ResultView({ code, initialSubmission }: ResultViewProps) {
           {summary.tagline}
         </p>
 
-        {/* Match Code Box */}
-        <div className="pt-3">
+        {/* Match Code + QR Toggle Box */}
+        <div className="pt-3 space-y-2.5">
           <div className="rounded-2xl bg-white/10 backdrop-blur-md p-3.5 flex items-center justify-between border border-white/10">
             <div className="text-right">
               <span className="text-[10px] text-slate-300 block">
@@ -123,53 +141,89 @@ export function ResultView({ code, initialSubmission }: ResultViewProps) {
                 {submission.match_code}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={copyCode}
-              className="px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition"
-            >
-              {copiedCode ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>کپی شد</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>کپی کد</span>
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowQr((prev) => !prev)}
+                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition"
+                aria-label="نمایش QR Code"
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={copyCode}
+                className="px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>کپی شد</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>کپی کد</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {showQr && origin && (
+            <div className="rounded-2xl bg-white p-4 text-slate-900 flex flex-col items-center gap-2.5">
+              <QRCodeSVG value={qrMatchUrl} size={152} level="M" />
+              <p className="text-[11px] text-slate-500">
+                پارتنرت کنارته؟ با دوربین گوشیش اسکن کنه تا مستقیم بریم صفحه مچ!
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
       {/* Primary CTAs */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="space-y-2.5">
         <Link
           href={`/match?codeA=${submission.match_code}`}
-          className="py-3.5 px-3 rounded-2xl bg-brand-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20 active:scale-[0.98] transition"
+          className="w-full py-3.5 px-4 rounded-2xl bg-brand-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-brand-500/20 active:scale-[0.98] transition"
         >
           <HeartHandshake className="w-4 h-4" />
-          <span>سنجش مچ با پارتنر</span>
+          <span>سنجش درصد مچ با پارتنر</span>
         </Link>
-        <button
-          type="button"
-          onClick={shareResult}
-          className="py-3.5 px-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
-        >
-          {copiedLink ? (
-            <>
-              <Check className="w-4 h-4 text-emerald-600" />
-              <span>لینک کپی شد</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="w-4 h-4" />
-              <span>اشتراک‌گذاری نتیجه</span>
-            </>
-          )}
-        </button>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={handleStoryDownload}
+            disabled={downloadingStory}
+            className="py-3 px-3 rounded-2xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+          >
+            {downloadingStory ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4" />
+            )}
+            <span>کارت استوری ۹:۱۶</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={shareResult}
+            className="py-3 px-3 rounded-2xl bg-white border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span>لینک کپی شد</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4" />
+                <span>اشتراک‌گذاری لینک</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Highlights */}
