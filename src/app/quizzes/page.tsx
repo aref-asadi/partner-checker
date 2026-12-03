@@ -9,6 +9,7 @@ import {
   Check,
   ArrowLeft,
   Wand2,
+  Globe,
   Loader2,
 } from "lucide-react";
 import { SYSTEM_QUIZZES } from "@/data/defaultQuizzes";
@@ -40,7 +41,6 @@ export default function QuizzesPage() {
       const data = await res.json();
 
       if (res.status === 401) {
-        // Fallback: copy direct quiz link and remind user they can log in for personal tracking
         const fallbackUrl = `${window.location.origin}/quiz/${slug}`;
         await navigator.clipboard.writeText(fallbackUrl);
         setCopiedId(quizId);
@@ -80,6 +80,35 @@ export default function QuizzesPage() {
           خودت جواب بده تا کد مچ بگیری، یا لینکش رو برای پارتنرت بفرست.
         </p>
       </header>
+
+      {/* Quick Actions: Custom Builder & Community Explore */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <Link
+          href="/quizzes/create"
+          className="p-3.5 rounded-2xl bg-violet-600 text-white shadow-sm flex items-center gap-2.5 active:scale-[0.98] transition"
+        >
+          <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <Wand2 className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-xs font-extrabold">آزمون سفارشی</p>
+            <p className="text-[10px] text-violet-100">خودت طراحی کن</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/quizzes/explore"
+          className="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-800 shadow-sm flex items-center gap-2.5 active:scale-[0.98] transition"
+        >
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <Globe className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-xs font-extrabold">اکسپلور عمومی</p>
+            <p className="text-[10px] text-slate-500">آزمون‌های بقیه</p>
+          </div>
+        </Link>
+      </div>
 
       {inviteError && (
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/70 text-amber-800 text-xs leading-relaxed">
@@ -200,22 +229,6 @@ export default function QuizzesPage() {
               </div>
             );
           })}
-        </div>
-      </section>
-
-      {/* Custom Quiz Builder Teaser (Activated in Step 4) */}
-      <section className="rounded-3xl bg-violet-50 border border-violet-100 p-4 flex items-center gap-3.5">
-        <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0">
-          <Wand2 className="w-5 h-5" />
-        </div>
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-bold text-violet-950">
-            ساخت آزمون سفارشی + اکسپلور
-          </h3>
-          <p className="text-xs text-violet-700/80 leading-relaxed">
-            توی گام بعدی اینجا می‌تونی آزمون اختصاصی خودت رو بسازی و اگه دوست
-            داشتی برای بقیه هم عمومی کنی.
-          </p>
         </div>
       </section>
     </div>

@@ -16,7 +16,7 @@ const navItems = [
   { href: "/quizzes", label: "آزمون‌ها", icon: Sparkles },
   { href: "/match", label: "مچ‌چکر", icon: HeartHandshake },
   { href: "/blog", label: "ایده دیت", icon: BookOpen },
-  { href: "/auth", label: "پروفایل", icon: User },
+  { href: "/profile", label: "پروفایل", icon: User },
 ];
 
 export function BottomNav() {
@@ -29,6 +29,8 @@ export function BottomNav() {
           const isActive =
             item.href === "/"
               ? pathname === "/"
+              : item.href === "/profile"
+              ? pathname.startsWith("/profile") || pathname.startsWith("/auth")
               : pathname.startsWith(item.href);
           const Icon = item.icon;
 
