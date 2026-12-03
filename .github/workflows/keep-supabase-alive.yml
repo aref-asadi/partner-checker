@@ -14,7 +14,18 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "ERROR: SUPABASE_ANON_KEY secret is empty or misnamed!"
+            exit 1
+          fi
           BASE_URL="${SUPABASE_URL%/}"
-          curl -fsS "${BASE_URL}/rest/v1/quizzes?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" > /dev/null
+          HTTP_CODE=$(curl -sS -o /tmp/resp.txt -w "%{http_code}" \
+            "${BASE_URL}/rest/v1/quizzes?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "HTTP Status: $HTTP_CODE"
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            cat /tmp/resp.txt
+            exit 1
+          fi
           echo "Supabase is awake!"
